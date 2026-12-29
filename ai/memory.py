@@ -1,12 +1,12 @@
+import os
 import sqlite3
 
-DB_NAME = "memory.db"
+# Save the database in your user folder
+DB_NAME = os.path.join(os.path.expanduser("~"), "jarvis_memory.db")
+
 
 def init_db():
-    """
-    Creates the database and table if they don't already exist.
-    Called once when the app starts.
-    """
+    """Create the database and table if they do not exist."""
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
     cursor.execute("""
@@ -20,11 +20,9 @@ def init_db():
     conn.commit()
     conn.close()
 
+
 def save_message(role, message):
-    """
-    Saves a single message to the database.
-    role = 'user' or 'assistant' (who said it).
-    """
+    """Save one message. role is 'user' or 'assistant'."""
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
     cursor.execute(
@@ -34,11 +32,9 @@ def save_message(role, message):
     conn.commit()
     conn.close()
 
+
 def get_recent_history(limit=6):
-    """
-    Returns the most recent 'limit' messages (default: last 6),
-    so Gemini has context of the recent conversation.
-    """
+    """Return the last few messages, oldest first."""
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
     cursor.execute(
@@ -47,5 +43,4 @@ def get_recent_history(limit=6):
     )
     rows = cursor.fetchall()
     conn.close()
-    # Reverse so messages are in oldest-to-newest order
     return list(reversed(rows))

@@ -1,15 +1,18 @@
 import speech_recognition as sr
 
+# None = default mic. Put a number here to use another mic.
+MIC_INDEX = None
+
+
 def take_command():
-    """
-    Listens to the user's microphone and converts speech to text.
-    Tries English (India) first, then falls back to Hindi.
-    Has timeouts so it never hangs forever waiting on network response.
-    """
+    """Listen to the mic and return the speech as text."""
     r = sr.Recognizer()
-    with sr.Microphone() as source:
-        print("\nListening...")
-        r.pause_threshold = 1
+    r.pause_threshold = 1
+
+    with sr.Microphone(device_index=MIC_INDEX) as source:
+        print("\nPlease wait...")
+        r.adjust_for_ambient_noise(source, duration=1)
+        print("Speak now. Level:", int(r.energy_threshold))
         try:
             audio = r.listen(source, timeout=5, phrase_time_limit=10)
         except sr.WaitTimeoutError:
@@ -17,17 +20,16 @@ def take_command():
             return "none"
 
     print("Recognizing...")
-    try:
-        query = r.recognize_google(audio, language='en-in')
-        print(f"User said (English): {query}")
-        return query.lower()
-    except Exception:
-        pass
+    for language in ("en-in", "hi-in"):
+        try:
+            query = r.recognize_google(audio, language=language)
+            print(f"User said: {query}")
+            return query.lower()
+        except sr.UnknownValueError:
+            continue
+        except sr.RequestError as e:
+            print(f"[LISTENER ERROR]: {e}")
+            return "none"
 
-    try:
-        query = r.recognize_google(audio, language='hi-in')
-        print(f"User said (Hindi): {query}")
-        return query.lower()
-    except Exception:
-        print("Say that again please...")
-        return "none"
+    print("Say that again please...")
+    return "none"
